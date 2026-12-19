@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gw
+      POSTGRES_PASSWORD: gw
+      POSTGRES_DB: groundwater
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gw -d groundwater"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    # Load sample data up to now (idempotent), then start the API and its hourly scheduler.
+    command: sh -c "node dist/cli.js seed && node dist/server.js"
+    environment:
+      DATABASE_URL: postgresql://gw:gw@db:5432/groundwater
+      INGEST_SOURCE: ${INGEST_SOURCE:-synthetic}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    environment:
+      DATABASE_URL: postgresql://gw:gw@db:5432/groundwater
+      POLL_SECONDS: 60
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,7 @@
+Station Code,Station Name,State Name,District Name,Latitude,Longitude,Well Depth (m),Data Date,Time,Water Level (mbgl)
+W001,Loni Block Well,Uttar Pradesh,Ghaziabad,28.75,77.29,60,01-06-2025,08:00,-21.4
+W001,Loni Block Well,Uttar Pradesh,Ghaziabad,28.75,77.29,60,02-06-2025,08:00,-21.5
+W001,Loni Block Well,Uttar Pradesh,Ghaziabad,28.75,77.29,60,31-02-2025,08:00,-21.6
+W002,Dadri Well,Uttar Pradesh,Gautam Buddh Nagar,28.55,77.55,,2025-06-01,14:30,-12.1
+W002,Dadri Well,Uttar Pradesh,Gautam Buddh Nagar,0,0,,2025-06-02,14:30,-12.2
+W002,Dadri Well,Uttar Pradesh,Gautam Buddh Nagar,28.55,77.55,,2025-06-03,14:30,n/a

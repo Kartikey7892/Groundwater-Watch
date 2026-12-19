@@ -1,0 +1,43 @@
+# Optional: run the data pipeline on a schedule from GitHub Actions.
+# Useful on free hosting (for example Render + Supabase), where the web service sleeps when idle and
+# a background scheduler inside it would not run. Add a DATABASE_URL repository secret to enable it.
+name: Hourly pipeline
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+    steps:
+      - name: Skip when no database is configured
+        id: check
+        run: echo "enabled=${{ secrets.DATABASE_URL != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          python-version: "3.12"
+      - name: Ingest new readings
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: api
+        run: npm ci && npm run ingest
+      - name: Run the models
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: worker
+        run: pip install -r requirements.txt && python -m gw_worker run-once
+      - name: Create alerts
+        if: steps.check.outputs.enabled == 'true'
+        working-directory: api
+        run: npm run alerts
